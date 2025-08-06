@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>نظام اختبار API - Laravel</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              primary: {
+                50: "#f0f9ff",
+                100: "#e0f2fe",
+                200: "#bae6fd",
+                300: "#7dd3fc",
+                400: "#38bdf8",
+                500: "#0ea5e9",
+                600: "#0284c7",
+                700: "#0369a1",
+                800: "#075985",
+                900: "#0c4a6e",
+              },
+              secondary: {
+                50: "#f8fafc",
+                100: "#f1f5f9",
+                200: "#e2e8f0",
+                300: "#cbd5e1",
+                400: "#94a3b8",
+                500: "#64748b",
+                600: "#475569",
+                700: "#334155",
+                800: "#1e293b",
+                900: "#0f172a",
+              },
+              accent: {
+                100: "#fef6e4",
+                200: "#f3d2c1",
+                300: "#f9dbbb",
+                400: "#e9b384",
+                500: "#ffb703",
+                600: "#fb8500",
+              },
+              dark: "#1a1c23",
+              darker: "#12151a",
+            },
+            fontFamily: {
+              sans: ["Tajawal", "sans-serif"],
+              display: ["Cairo", "Tajawal", "sans-serif"],
+            },
+            boxShadow: {
+              soft: "0 4px 24px 0 rgba(0, 0, 0, 0.08)",
+              glow: "0 0 10px rgba(59, 130, 246, 0.3)",
+              card: "0 8px 32px 0 rgba(0,0,0,0.12)",
+            },
+            backgroundImage: {
+              "hero-pattern":
+                "linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%)",
+            },
+          },
+        },
+      };
+    </script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&family=Cairo:wght@700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      body {
+        background: linear-gradient(120deg, #f0f9ff 0%, #e0f2fe 100%);
+        min-height: 100vh;
+      }
+      .tab-content {
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+      .response-pre {
+        background: linear-gradient(90deg, #2d3748 60%, #334155 100%);
+        color: #f7fafc;
+        border-radius: 0.75rem;
+        box-shadow: 0 2px 16px 0 rgba(0, 0, 0, 0.08);
+      }
+      .param-input:focus,
+      .header-input:focus {
+        box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.5);
+      }
+      .animate-pulse {
+        animation: pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+      }
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.5;
+        }
+      }
+      /* Custom Scrollbar */
+      ::-webkit-scrollbar {
+        width: 8px;
+        background: #e0f2fe;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #bae6fd;
+        border-radius: 8px;
+      }
+      .glass {
+        background: rgba(255, 255, 255, 0.85);
+        backdrop-filter: blur(8px);
+        box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.1);
+      }
+      .gradient-border {
+        border: 2px solid;
+        border-image: linear-gradient(90deg, #0ea5e9 0%, #38bdf8 100%);
+        border-image-slice: 1;
+      }
+      .glow-btn {
+        box-shadow: 0 0 0 0 #0ea5e9;
+        transition: box-shadow 0.2s;
+      }
+      .glow-btn:hover {
+        box-shadow: 0 0 12px 2px #38bdf8;
+      }
+      .tab-btn.active,
+      .response-tab-btn.active {
+        background: linear-gradient(90deg, #0ea5e9 0%, #38bdf8 100%);
+        color: #fff !important;
+        border-radius: 0.5rem 0.5rem 0 0;
+        box-shadow: 0 2px 8px 0 rgba(59, 130, 246, 0.08);
+      }
+    </style>
+  </head>
+  <body class="font-sans text-secondary-800 bg-hero-pattern min-h-screen">
+    <div class="min-h-screen flex flex-col">
+      <!-- Header -->
+      <header
+        class="bg-gradient-to-l from-primary-700 to-primary-500 text-white shadow-xl"
+      >
+        <div class="container mx-auto px-4 py-8">
+          <div class="flex justify-between items-center">
+            <div class="flex items-center gap-4">
+              <span class="bg-white bg-opacity-20 rounded-full p-3 shadow-glow">
+                <i class="fas fa-code text-3xl text-primary-200"></i>
+              </span>
+              <h1
+                class="text-3xl font-extrabold font-display tracking-tight drop-shadow-lg"
+              >
+                Laravel API Tester
+              </h1>
+            </div>
+            <div class="flex items-center gap-4">
+              <div class="relative group">
+                <button
+                  class="flex items-center gap-2 bg-primary-800 hover:bg-primary-900 px-6 py-3 rounded-xl transition shadow-glow glow-btn font-semibold"
+                >
+                  <i class="fas fa-cog"></i>
+                  <span>الإعدادات</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Content -->
+      <main class="container mx-auto px-2 sm:px-4 py-8 flex-1">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+          <!-- Sidebar -->
+          <div class="lg:col-span-3 space-y-8">
+            <!-- Endpoints Card -->
+            <div
+              class="glass rounded-2xl shadow-card overflow-hidden gradient-border"
+            >
+              <div
+                class="bg-gradient-to-l from-primary-600 to-primary-400 text-white px-6 py-5"
+              >
+                <h2 class="text-xl font-bold flex items-center gap-2">
+                  <i class="fas fa-plug"></i>
+                  <span>واجهات API</span>
+                  <button
+                    id="add-endpoint-btn"
+                    class="ml-auto bg-white bg-opacity-30 hover:bg-opacity-50 p-2 rounded-full shadow-glow transition"
+                    title="إضافة واجهة جديدة"
+                  >
+                    <i class="fas fa-plus text-lg"></i>
+                  </button>
+                </h2>
+              </div>
+              <div class="p-5">
+                <div class="relative mb-4">
+                  <input
+                    type="text"
+                    placeholder="ابحث عن واجهة..."
+                    class="w-full pl-12 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary-400 focus:border-primary-400 bg-gray-50 font-medium"
+                  />
+                  <i
+                    class="fas fa-search absolute left-4 top-3.5 text-gray-400 text-lg"
+                  ></i>
+                </div>
+                <div
+                  id="endpoints-list"
+                  class="space-y-2 max-h-96 overflow-y-auto"
+                >
+                  <!-- سيتم ملؤها بالواجهات تلقائيا -->
+                </div>
+              </div>
+            </div>
+
+            <!-- Environment Card -->
+            <div
+              class="glass rounded-2xl shadow-card overflow-hidden gradient-border"
+            >
+              <div
+                class="bg-gradient-to-l from-primary-600 to-primary-400 text-white px-6 py-5"
+              >
+                <h2 class="text-xl font-bold flex items-center gap-2">
+                  <i class="fas fa-server"></i>
+                  <span>البيئة</span>
+                </h2>
+              </div>
+              <div class="p-5">
+                <select
+                  id="environment-select"
+                  class="w-full border border-gray-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-primary-400 focus:border-primary-400 font-semibold bg-gray-50"
+                >
+                  <option value="local">Local</option>
+                  <option value="staging">Staging</option>
+                  <option value="production">Production</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Authentication Card -->
+            <div
+              class="glass rounded-2xl shadow-card overflow-hidden gradient-border"
+            >
+              <div
+                class="bg-gradient-to-l from-primary-600 to-primary-400 text-white px-6 py-5"
+              >
+                <h2 class="text-xl font-bold flex items-center gap-2">
+                  <i class="fas fa-lock"></i>
+                  <span>المصادقة</span>
+                </h2>
+              </div>
+              <div class="p-5">
+                <select
+                  id="auth-type"
+                  class="w-full border border-gray-200 rounded-xl px-4 py-3 mb-3 focus:ring-2 focus:ring-primary-400 focus:border-primary-400 font-semibold bg-gray-50"
+                >
+                  <option value="none">بدون مصادقة</option>
+                  <option value="bearer">Bearer Token</option>
+                  <option value="basic">Basic Auth</option>
+                  <option value="api_key">API Key</option>
+                </select>
+                <div id="auth-fields" class="space-y-3 hidden">
+                  <!-- حقول المصادقة ستظهر هنا بناء على الاختيار -->
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Main Panel -->
+          <div class="lg:col-span-9 space-y-8">
+            <!-- Request Panel -->
+            <div
+              class="glass rounded-2xl shadow-card overflow-hidden gradient-border"
+            >
+              <div
+                class="bg-gradient-to-l from-primary-600 to-primary-400 text-white px-6 py-5"
+              >
+                <h2 class="text-xl font-bold flex items-center gap-2">
+                  <i class="fas fa-paper-plane"></i>
+                  <span>إرسال طلب API</span>
+                </h2>
+              </div>
+              <div class="p-7">
+                <div
+                  class="flex flex-col md:flex-row items-stretch md:items-center mb-8 bg-gray-50 rounded-xl overflow-hidden border border-gray-200 focus-within:ring-2 focus-within:ring-primary-400 focus-within:border-primary-400 shadow"
+                >
+                  <select
+                    id="http-method"
+                    class="border-0 bg-gradient-to-l from-primary-100 to-primary-50 text-primary-700 font-bold px-6 py-4 focus:ring-0 rounded-none rounded-r-xl text-lg"
+                  >
+                    <option value="GET" class="bg-green-100 text-green-800">
+                      GET
+                    </option>
+                    <option value="POST" class="bg-blue-100 text-blue-800">
+                      POST
+                    </option>
+                    <option value="PUT" class="bg-yellow-100 text-yellow-800">
+                      PUT
+                    </option>
+                    <option value="PATCH" class="bg-purple-100 text-purple-800">
+                      PATCH
+                    </option>
+                    <option value="DELETE" class="bg-red-100 text-red-800">
+                      DELETE
+                    </option>
+                  </select>
+                  <input
+                    type="text"
+                    id="api-url"
+                    placeholder="أدخل URL الواجهة"
+                    class="flex-1 border-0 bg-transparent px-6 py-4 focus:ring-0 text-lg font-medium"
+                  />
+                  <button
+                    id="send-request-btn"
+                    class="bg-gradient-to-l from-primary-600 to-primary-400 text-white px-8 py-4 hover:from-primary-700 hover:to-primary-500 transition flex items-center gap-2 font-bold text-lg rounded-none rounded-l-xl glow-btn"
+                  >
+                    <i class="fas fa-paper-plane"></i> إرسال
+                  </button>
+                </div>
+
+                <!-- Request Tabs -->
+                <div class="mb-8">
+                  <div class="border-b-2 border-primary-100">
+                    <nav class="flex -mb-px gap-2">
+                      <button
+                        data-tab="params"
+                        class="tab-btn active py-3 px-6 text-center border-b-2 font-semibold text-base border-primary-500 text-primary-600 flex items-center gap-2 transition"
+                      >
+                        <i class="fas fa-list"></i>المعاملات
+                      </button>
+                      <button
+                        data-tab="headers"
+                        class="tab-btn py-3 px-6 text-center border-b-2 font-semibold text-base border-transparent text-gray-500 hover:text-primary-600 hover:border-primary-200 flex items-center gap-2 transition"
+                      >
+                        <i class="fas fa-heading"></i>الرؤوس
+                      </button>
+                      <button
+                        data-tab="body"
+                        class="tab-btn py-3 px-6 text-center border-b-2 font-semibold text-base border-transparent text-gray-500 hover:text-primary-600 hover:border-primary-200 flex items-center gap-2 transition"
+                      >
+                        <i class="fas fa-code"></i>الجسم
+                      </button>
+                    </nav>
+                  </div>
+
+                  <!-- Tab Contents -->
+                  <div
+                    id="params-tab"
+                    class="tab-content p-6 bg-gradient-to-l from-primary-50 to-white rounded-b-xl rounded-tr-xl"
+                  >
+                    <div id="params-container">
+                      <!-- معاملات الطلب -->
+                      <div class="param-row flex mb-3 gap-2">
+                        <input
+                          type="text"
+                          placeholder="المفتاح"
+                          class="param-input flex-1 border border-gray-300 p-3 rounded-xl focus:ring-2 focus:ring-primary-400 focus:border-primary-400 font-medium"
+                        />
+                        <input
+                          type="text"
+                          placeholder="القيمة"
+                          class="param-input flex-1 border border-gray-300 p-3 rounded-xl focus:ring-2 focus:ring-primary-400 focus:border-primary-400 font-medium"
+                        />
+                        <button
+                          class="remove-param-btn bg-red-100 text-red-600 p-3 rounded-xl hover:bg-red-200 transition w-12 h-12 flex items-center justify-center"
+                          title="حذف"
+                        >
+                          <i class="fas fa-trash"></i>
+                        </button>
+                        <button
+                          class="add-param-btn bg-green-100 text-green-600 p-3 rounded-xl hover:bg-green-200 transition w-12 h-12 flex items-center justify-center"
+                          title="إضافة"
+                        >
+                          <i class="fas fa-plus"></i>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div
+                    id="headers-tab"
+                    class="tab-content p-6 bg-gradient-to-l from-primary-50 to-white rounded-b-xl rounded-tr-xl hidden"
+                  >
+                    <div id="headers-container">
+                      <!-- رؤوس الطلب -->
+                      <div class="header-row flex mb-3 gap-2">
+                        <input
+                          type="text"
+                          placeholder="الرأس"
+                          class="header-input flex-1 border border-gray-300 p-3 rounded-xl focus:ring-2 focus:ring-primary-400 focus:border-primary-400 font-medium"
+                          value="Content-Type"
+                        />
+                        <input
+                          type="text"
+                          placeholder="القيمة"
+                          class="header-input flex-1 border border-gray-300 p-3 rounded-xl focus:ring-2 focus:ring-primary-400 focus:border-primary-400 font-medium"
+                          value="application/json"
+                        />
+                        <button
+                          class="remove-header-btn bg-red-100 text-red-600 p-3 rounded-xl hover:bg-red-200 transition w-12 h-12 flex items-center justify-center"
+                          title="حذف"
+                        >
+                          <i class="fas fa-trash"></i>
+                        </button>
+                        <button
+                          class="add-header-btn bg-green-100 text-green-600 p-3 rounded-xl hover:bg-green-200 transition w-12 h-12 flex items-center justify-center"
+                          title="إضافة"
+                        >
+                          <i class="fas fa-plus"></i>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div
+                    id="body-tab"
+                    class="tab-content p-6 bg-gradient-to-l from-primary-50 to-white rounded-b-xl rounded-tr-xl hidden"
+                  >
+                    <select
+                      id="body-type"
+                      class="border border-gray-300 rounded-xl px-4 py-3 mb-3 focus:ring-2 focus:ring-primary-400 focus:border-primary-400 w-full font-semibold bg-gray-50"
+                    >
+                      <option value="none">بدون جسم</option>
+                      <option value="json">JSON</option>
+                      <option value="form-data">Form Data</option>
+                      <option value="x-www-form-urlencoded">
+                        x-www-form-urlencoded
+                      </option>
+                    </select>
+                    <textarea
+                      id="request-body"
+                      class="w-full h-40 border border-gray-300 rounded-xl p-4 font-mono text-base focus:ring-2 focus:ring-primary-400 focus:border-primary-400 bg-gray-50"
+                      placeholder='{"key": "value"}'
+                    ></textarea>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Response Panel -->
+            <div
+              class="glass rounded-2xl shadow-card overflow-hidden gradient-border"
+            >
+              <div
+                class="bg-gradient-to-l from-primary-600 to-primary-400 text-white px-6 py-5"
+              >
+                <h2 class="text-xl font-bold flex items-center justify-between">
+                  <div class="flex items-center gap-2">
+                    <i class="fas fa-reply"></i>
+                    <span>الاستجابة</span>
+                  </div>
+                  <div class="flex gap-2">
+                    <button
+                      id="copy-response-btn"
+                      class="bg-white bg-opacity-30 hover:bg-opacity-50 p-2 px-4 rounded-xl text-base transition flex items-center gap-1 font-semibold text-primary-700 shadow-glow"
+                    >
+                      <i class="fas fa-copy"></i> نسخ
+                    </button>
+                    <button
+                      id="save-response-btn"
+                      class="bg-white bg-opacity-30 hover:bg-opacity-50 p-2 px-4 rounded-xl text-base transition flex items-center gap-1 font-semibold text-primary-700 shadow-glow"
+                    >
+                      <i class="fas fa-save"></i> حفظ
+                    </button>
+                  </div>
+                </h2>
+              </div>
+              <div class="p-7">
+                <div
+                  class="flex flex-wrap items-center gap-6 mb-8 bg-gradient-to-l from-primary-50 to-white p-4 rounded-xl shadow"
+                >
+                  <div class="flex items-center gap-2">
+                    <span class="font-semibold text-gray-600">الحالة:</span>
+                    <span
+                      id="response-status"
+                      class="px-4 py-1 rounded-full text-base font-bold"
+                    ></span>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span class="font-semibold text-gray-600">الوقت:</span>
+                    <span
+                      id="response-time"
+                      class="text-base bg-gray-200 px-3 py-1 rounded"
+                    ></span>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span class="font-semibold text-gray-600">الحجم:</span>
+                    <span
+                      id="response-size"
+                      class="text-base bg-gray-200 px-3 py-1 rounded"
+                    ></span>
+                  </div>
+                </div>
+
+                <!-- Response Tabs -->
+                <div class="mb-8">
+                  <div class="border-b-2 border-primary-100">
+                    <nav class="flex -mb-px gap-2">
+                      <button
+                        data-response-tab="body"
+                        class="response-tab-btn active py-3 px-6 text-center border-b-2 font-semibold text-base border-primary-500 text-primary-600 flex items-center gap-2 transition"
+                      >
+                        <i class="fas fa-code"></i>الجسم
+                      </button>
+                      <button
+                        data-response-tab="headers"
+                        class="response-tab-btn py-3 px-6 text-center border-b-2 font-semibold text-base border-transparent text-gray-500 hover:text-primary-600 hover:border-primary-200 flex items-center gap-2 transition"
+                      >
+                        <i class="fas fa-heading"></i>الرؤوس
+                      </button>
+                      <button
+                        data-response-tab="cookies"
+                        class="response-tab-btn py-3 px-6 text-center border-b-2 font-semibold text-base border-transparent text-gray-500 hover:text-primary-600 hover:border-primary-200 flex items-center gap-2 transition"
+                      >
+                        <i class="fas fa-cookie"></i>الكوكيز
+                      </button>
+                    </nav>
+                  </div>
+
+                  <!-- Response Tab Contents -->
+                  <div id="response-body-tab" class="response-tab-content">
+                    <pre
+                      id="response-body"
+                      class="response-pre p-6 text-base overflow-auto max-h-96"
+                    ></pre>
+                  </div>
+
+                  <div
+                    id="response-headers-tab"
+                    class="response-tab-content hidden"
+                  >
+                    <pre
+                      id="response-headers"
+                      class="response-pre p-6 text-base overflow-auto max-h-96"
+                    ></pre>
+                  </div>
+
+                  <div
+                    id="response-cookies-tab"
+                    class="response-tab-content hidden"
+                  >
+                    <pre
+                      id="response-cookies"
+                      class="response-pre p-6 text-base overflow-auto max-h-96"
+                    ></pre>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- Endpoint Modal -->
+    <div
+      id="endpoint-modal"
+      class="fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center hidden z-50 p-4"
+    >
+      <div
+        class="glass rounded-2xl shadow-2xl w-full max-w-lg transform transition-all gradient-border"
+      >
+        <div class="p-8">
+          <h2
+            class="text-2xl font-extrabold text-primary-700 mb-6 flex items-center gap-2 font-display"
+            id="modal-title"
+          >
+            <i class="fas fa-plug text-primary-600"></i>
+            <span>إضافة واجهة جديدة</span>
+          </h2>
+
+          <div class="space-y-6">
+            <div>
+              <label class="block text-base font-semibold text-gray-700 mb-2"
+                >اسم الواجهة</label
+              >
+              <input
+                type="text"
+                id="endpoint-name"
+                class="w-full border border-gray-300 rounded-xl px-5 py-3 focus:ring-2 focus:ring-primary-400 focus:border-primary-400 font-medium bg-gray-50"
+              />
+            </div>
+
+            <div>
+              <label class="block text-base font-semibold text-gray-700 mb-2"
+                >مسار الواجهة</label
+              >
+              <input
+                type="text"
+                id="endpoint-path"
+                class="w-full border border-gray-300 rounded-xl px-5 py-3 focus:ring-2 focus:ring-primary-400 focus:border-primary-400 font-medium bg-gray-50"
+                placeholder="/api/v1/users"
+              />
+            </div>
+
+            <div>
+              <label class="block text-base font-semibold text-gray-700 mb-2"
+                >طريقة HTTP</label
+              >
+              <select
+                id="endpoint-method"
+                class="w-full border border-gray-300 rounded-xl px-5 py-3 focus:ring-2 focus:ring-primary-400 focus:border-primary-400 font-semibold bg-gray-50"
+              >
+                <option value="GET">GET</option>
+                <option value="POST">POST</option>
+                <option value="PUT">PUT</option>
+                <option value="PATCH">PATCH</option>
+                <option value="DELETE">DELETE</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-base font-semibold text-gray-700 mb-2"
+                >الوصف</label
+              >
+              <textarea
+                id="endpoint-description"
+                class="w-full border border-gray-300 rounded-xl px-5 py-3 focus:ring-2 focus:ring-primary-400 focus:border-primary-400 h-28 font-medium bg-gray-50"
+              ></textarea>
+            </div>
+          </div>
+
+          <div class="mt-8 flex justify-end gap-4">
+            <button
+              id="cancel-endpoint-btn"
+              class="px-6 py-3 border border-gray-300 rounded-xl text-gray-700 hover:bg-gray-100 transition font-semibold"
+            >
+              إلغاء
+            </button>
+            <button
+              id="save-endpoint-btn"
+              class="px-6 py-3 bg-gradient-to-l from-primary-600 to-primary-400 text-white rounded-xl hover:from-primary-700 hover:to-primary-500 transition flex items-center gap-2 font-bold glow-btn"
+            >
+              <i class="fas fa-save"></i> حفظ
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // كود JavaScript سيكون هنا (مشابه للكود السابق مع تعديلات طفيفة)
+      document.addEventListener("DOMContentLoaded", function () {
+        // متغيرات التطبيق
+        let endpoints =
+          JSON.parse(localStorage.getItem("api-tester-endpoints")) || [];
+        let currentEndpoint = null;
+        let authToken = localStorage.getItem("api-tester-auth-token") || "";
+        let baseUrls = {
+          local: "http://localhost:8000",
+          staging: "https://staging.example.com",
+          production: "https://api.example.com",
+        };
+
+        // تهيئة الواجهات المحفوظة
+        renderEndpointsList();
+
+        // إدارة التبويبات
+        document.querySelectorAll(".tab-btn").forEach((btn) => {
+          btn.addEventListener("click", function () {
+            document.querySelectorAll(".tab-btn").forEach((tab) => {
+              tab.classList.remove(
+                "active",
+                "border-primary-500",
+                "text-primary-600"
+              );
+              tab.classList.add("border-transparent", "text-gray-500");
+            });
+            this.classList.add(
+              "active",
+              "border-primary-500",
+              "text-primary-600"
+            );
+            this.classList.remove("border-transparent", "text-gray-500");
+            document.querySelectorAll(".tab-content").forEach((content) => {
+              content.classList.add("hidden");
+            });
+            const tabId = this.getAttribute("data-tab");
+            document.getElementById(`${tabId}-tab`).classList.remove("hidden");
+          });
+        });
+
+        // إدارة تبويبات الاستجابة
+        document.querySelectorAll(".response-tab-btn").forEach((btn) => {
+          btn.addEventListener("click", function () {
+            document.querySelectorAll(".response-tab-btn").forEach((tab) => {
+              tab.classList.remove(
+                "active",
+                "border-primary-500",
+                "text-primary-600"
+              );
+              tab.classList.add("border-transparent", "text-gray-500");
+            });
+            this.classList.add(
+              "active",
+              "border-primary-500",
+              "text-primary-600"
+            );
+            this.classList.remove("border-transparent", "text-gray-500");
+            document
+              .querySelectorAll(".response-tab-content")
+              .forEach((content) => {
+                content.classList.add("hidden");
+              });
+            const tabId = this.getAttribute("data-response-tab");
+            document
+              .getElementById(`response-${tabId}-tab`)
+              .classList.remove("hidden");
+          });
+        });
+
+        // إدارة المصادقة
+        document
+          .getElementById("auth-type")
+          .addEventListener("change", function () {
+            const authFields = document.getElementById("auth-fields");
+            authFields.innerHTML = "";
+            authFields.classList.remove("hidden");
+            switch (this.value) {
+              case "bearer":
+                authFields.innerHTML = `
+                          <div>
+                              <label class="block text-base font-semibold text-gray-700 mb-2">Token</label>
+                              <input type="text" id="bearer-token" value="${authToken}" class="w-full border border-gray-300 rounded-xl px-4 py-3 focus:ring-2 focus:ring-primary-400 focus:border-primary-400 font-medium bg-gray-50" placeholder="Bearer Token">
+                          </div>
+                      `;
+                break;
+              case "basic":
+                authFields.innerHTML = `
+                          <div>
+                              <label class="block text-base font-semibold text-gray-700 mb-2">Username</label>
+                              <input type="text" id="basic-username" class="w-full border border-gray-300 rounded-xl px-4 py-3 focus:ring-2 focus:ring-primary-400 focus:border-primary-400 font-medium bg-gray-50" placeholder="Username">
+                          </div>
+                          <div>
+                              <label class="block text-base font-semibold text-gray-700 mb-2">Password</label>
+                              <input type="password" id="basic-password" class="w-full border border-gray-300 rounded-xl px-4 py-3 focus:ring-2 focus:ring-primary-400 focus:border-primary-400 font-medium bg-gray-50" placeholder="Password">
+                          </div>
+                      `;
+                break;
+              case "api_key":
+                authFields.innerHTML = `
+                          <div>
+                              <label class="block text-base font-semibold text-gray-700 mb-2">Key</label>
+                              <input type="text" id="api-key-name" class="w-full border border-gray-300 rounded-xl px-4 py-3 mb-2 focus:ring-2 focus:ring-primary-400 focus:border-primary-400 font-medium bg-gray-50" placeholder="X-API-Key">
+                              <input type="text" id="api-key-value" class="w-full border border-gray-300 rounded-xl px-4 py-3 focus:ring-2 focus:ring-primary-400 focus:border-primary-400 font-medium bg-gray-50" placeholder="API Key Value">
+                          </div>
+                      `;
+                break;
+              default:
+                authFields.classList.add("hidden");
+            }
+          });
+
+        // إضافة معاملات جديدة
+        document
+          .getElementById("params-container")
+          .addEventListener("click", function (e) {
+            if (
+              e.target.classList.contains("add-param-btn") ||
+              e.target.closest(".add-param-btn")
+            ) {
+              addParamRow();
+            } else if (
+              e.target.classList.contains("remove-param-btn") ||
+              e.target.closest(".remove-param-btn")
+            ) {
+              const row = e.target.closest(".param-row");
+              if (document.querySelectorAll(".param-row").length > 1) {
+                row.remove();
+              }
+            }
+          });
+
+        // إضافة رؤوس جديدة
+        document
+          .getElementById("headers-container")
+          .addEventListener("click", function (e) {
+            if (
+              e.target.classList.contains("add-header-btn") ||
+              e.target.closest(".add-header-btn")
+            ) {
+              addHeaderRow();
+            } else if (
+              e.target.classList.contains("remove-header-btn") ||
+              e.target.closest(".remove-header-btn")
+            ) {
+              const row = e.target.closest(".header-row");
+              if (document.querySelectorAll(".header-row").length > 1) {
+                row.remove();
+              }
+            }
+          });
+
+        // إرسال الطلب
+        document
+          .getElementById("send-request-btn")
+          .addEventListener("click", sendRequest);
+
+        // إدارة الواجهات
+        document
+          .getElementById("add-endpoint-btn")
+          .addEventListener("click", function () {
+            currentEndpoint = null;
+            document.getElementById("modal-title").innerHTML =
+              '<i class="fas fa-plug text-primary-600"></i><span>إضافة واجهة جديدة</span>';
+            document.getElementById("endpoint-name").value = "";
+            document.getElementById("endpoint-path").value = "";
+            document.getElementById("endpoint-method").value = "GET";
+            document.getElementById("endpoint-description").value = "";
+            document
+              .getElementById("endpoint-modal")
+              .classList.remove("hidden");
+          });
+
+        document
+          .getElementById("save-endpoint-btn")
+          .addEventListener("click", saveEndpoint);
+        document
+          .getElementById("cancel-endpoint-btn")
+          .addEventListener("click", function () {
+            document.getElementById("endpoint-modal").classList.add("hidden");
+          });
+
+        // نسخ الاستجابة
+        document
+          .getElementById("copy-response-btn")
+          .addEventListener("click", function () {
+            const responseBody =
+              document.getElementById("response-body").textContent;
+            navigator.clipboard.writeText(responseBody).then(() => {
+              const btn = document.getElementById("copy-response-btn");
+              btn.innerHTML = '<i class="fas fa-check"></i> تم النسخ!';
+              setTimeout(() => {
+                btn.innerHTML = '<i class="fas fa-copy"></i> نسخ';
+              }, 2000);
+            });
+          });
+
+        // وظائف مساعدة
+        function addParamRow(key = "", value = "") {
+          const row = document.createElement("div");
+          row.className = "param-row flex mb-3 gap-2";
+          row.innerHTML = `
+                  <input type="text" placeholder="المفتاح" value="${key}" class="param-input flex-1 border border-gray-300 p-3 rounded-xl focus:ring-2 focus:ring-primary-400 focus:border-primary-400 font-medium">
+                  <input type="text" placeholder="القيمة" value="${value}" class="param-input flex-1 border border-gray-300 p-3 rounded-xl focus:ring-2 focus:ring-primary-400 focus:border-primary-400 font-medium">
+                  <button class="remove-param-btn bg-red-100 text-red-600 p-3 rounded-xl hover:bg-red-200 transition w-12 h-12 flex items-center justify-center" title="حذف">
+                      <i class="fas fa-trash"></i>
+                  </button>
+                  <button class="add-param-btn bg-green-100 text-green-600 p-3 rounded-xl hover:bg-green-200 transition w-12 h-12 flex items-center justify-center" title="إضافة">
+                      <i class="fas fa-plus"></i>
+                  </button>
+              `;
+          document.getElementById("params-container").appendChild(row);
+        }
+
+        function addHeaderRow(key = "", value = "") {
+          const row = document.createElement("div");
+          row.className = "header-row flex mb-3 gap-2";
+          row.innerHTML = `
+                  <input type="text" placeholder="الرأس" value="${key}" class="header-input flex-1 border border-gray-300 p-3 rounded-xl focus:ring-2 focus:ring-primary-400 focus:border-primary-400 font-medium">
+                  <input type="text" placeholder="القيمة" value="${value}" class="header-input flex-1 border border-gray-300 p-3 rounded-xl focus:ring-2 focus:ring-primary-400 focus:border-primary-400 font-medium">
+                  <button class="remove-header-btn bg-red-100 text-red-600 p-3 rounded-xl hover:bg-red-200 transition w-12 h-12 flex items-center justify-center" title="حذف">
+                      <i class="fas fa-trash"></i>
+                  </button>
+                  <button class="add-header-btn bg-green-100 text-green-600 p-3 rounded-xl hover:bg-green-200 transition w-12 h-12 flex items-center justify-center" title="إضافة">
+                      <i class="fas fa-plus"></i>
+                  </button>
+              `;
+          document.getElementById("headers-container").appendChild(row);
+        }
+
+        function renderEndpointsList() {
+          const list = document.getElementById("endpoints-list");
+          list.innerHTML = "";
+          if (endpoints.length === 0) {
+            list.innerHTML =
+              '<p class="text-gray-500 text-center py-4">لا توجد واجهات مسجلة</p>';
+            return;
+          }
+          endpoints.forEach((endpoint, index) => {
+            const item = document.createElement("div");
+            item.className =
+              "flex justify-between items-center p-4 rounded-xl hover:bg-primary-50 cursor-pointer transition shadow-sm border border-transparent hover:border-primary-200";
+            item.innerHTML = `
+                      <div class="flex items-center gap-3">
+                          <span class="w-12 h-12 rounded-full flex items-center justify-center text-lg font-bold shadow ${
+                            endpoint.method === "GET"
+                              ? "bg-green-100 text-green-600"
+                              : endpoint.method === "POST"
+                              ? "bg-blue-100 text-blue-600"
+                              : endpoint.method === "PUT"
+                              ? "bg-yellow-100 text-yellow-600"
+                              : endpoint.method === "PATCH"
+                              ? "bg-purple-100 text-purple-600"
+                              : "bg-red-100 text-red-600"
+                          }">
+                              ${endpoint.method}
+                          </span>
+                          <div>
+                              <span class="font-semibold block text-lg">${
+                                endpoint.name
+                              }</span>
+                              <span class="text-xs text-gray-500">${
+                                endpoint.path
+                              }</span>
+                          </div>
+                      </div>
+                      <div class="flex gap-2">
+                          <button class="edit-endpoint-btn p-2 text-primary-600 hover:bg-primary-50 rounded-full transition" data-index="${index}" title="تعديل">
+                              <i class="fas fa-edit"></i>
+                          </button>
+                          <button class="delete-endpoint-btn p-2 text-red-600 hover:bg-red-50 rounded-full transition" data-index="${index}" title="حذف">
+                              <i class="fas fa-trash"></i>
+                          </button>
+                      </div>
+                  `;
+            list.appendChild(item);
+            item
+              .querySelector(".edit-endpoint-btn")
+              .addEventListener("click", function (e) {
+                e.stopPropagation();
+                editEndpoint(index);
+              });
+            item
+              .querySelector(".delete-endpoint-btn")
+              .addEventListener("click", function (e) {
+                e.stopPropagation();
+                deleteEndpoint(index);
+              });
+            item.addEventListener("click", function () {
+              loadEndpoint(index);
+            });
+          });
+        }
+
+        function saveEndpoint() {
+          const name = document.getElementById("endpoint-name").value.trim();
+          const path = document.getElementById("endpoint-path").value.trim();
+          const method = document.getElementById("endpoint-method").value;
+          const description = document
+            .getElementById("endpoint-description")
+            .value.trim();
+          if (!name || !path) {
+            alert("الرجاء إدخال اسم ومسار الواجهة");
+            return;
+          }
+          const endpoint = {
+            name,
+            path,
+            method,
+            description,
+            createdAt: new Date().toISOString(),
+          };
+          if (currentEndpoint !== null) {
+            endpoints[currentEndpoint] = endpoint;
+          } else {
+            endpoints.push(endpoint);
+          }
+          localStorage.setItem(
+            "api-tester-endpoints",
+            JSON.stringify(endpoints)
+          );
+          renderEndpointsList();
+          document.getElementById("endpoint-modal").classList.add("hidden");
+        }
+
+        function editEndpoint(index) {
+          currentEndpoint = index;
+          const endpoint = endpoints[index];
+          document.getElementById(
+            "modal-title"
+          ).innerHTML = `<i class="fas fa-plug text-primary-600"></i><span>تعديل الواجهة</span>`;
+          document.getElementById("endpoint-name").value = endpoint.name;
+          document.getElementById("endpoint-path").value = endpoint.path;
+          document.getElementById("endpoint-method").value = endpoint.method;
+          document.getElementById("endpoint-description").value =
+            endpoint.description || "";
+          document.getElementById("endpoint-modal").classList.remove("hidden");
+        }
+
+        function deleteEndpoint(index) {
+          if (confirm("هل أنت متأكد من حذف هذه الواجهة؟")) {
+            endpoints.splice(index, 1);
+            localStorage.setItem(
+              "api-tester-endpoints",
+              JSON.stringify(endpoints)
+            );
+            renderEndpointsList();
+          }
+        }
+
+        function loadEndpoint(index) {
+          const endpoint = endpoints[index];
+          document.getElementById("http-method").value = endpoint.method;
+          const environment =
+            document.getElementById("environment-select").value;
+          const baseUrl = baseUrls[environment] || "";
+          document.getElementById("api-url").value = baseUrl + endpoint.path;
+        }
+
+        async function sendRequest() {
+          const method = document.getElementById("http-method").value;
+          let url = document.getElementById("api-url").value.trim();
+          if (!url) {
+            alert("الرجاء إدخال عنوان URL");
+            return;
+          }
+          const sendBtn = document.getElementById("send-request-btn");
+          const originalBtnText = sendBtn.innerHTML;
+          sendBtn.innerHTML =
+            '<i class="fas fa-spinner animate-spin mr-2"></i> جار الإرسال...';
+          sendBtn.disabled = true;
+          const params = {};
+          document.querySelectorAll(".param-row").forEach((row) => {
+            const inputs = row.querySelectorAll("input");
+            const key = inputs[0].value.trim();
+            const value = inputs[1].value.trim();
+            if (key) {
+              params[key] = value;
+            }
+          });
+          if (method === "GET" && Object.keys(params).length > 0) {
+            const queryString = new URLSearchParams(params).toString();
+            url += (url.includes("?") ? "&" : "?") + queryString;
+          }
+          const headers = {};
+          document.querySelectorAll(".header-row").forEach((row) => {
+            const inputs = row.querySelectorAll("input");
+            const key = inputs[0].value.trim();
+            const value = inputs[1].value.trim();
+            if (key) {
+              headers[key] = value;
+            }
+          });
+          const authType = document.getElementById("auth-type").value;
+          switch (authType) {
+            case "bearer":
+              const token = document
+                .getElementById("bearer-token")
+                ?.value.trim();
+              if (token) {
+                headers["Authorization"] = `Bearer ${token}`;
+                localStorage.setItem("api-tester-auth-token", token);
+              }
+              break;
+            case "basic":
+              const username = document
+                .getElementById("basic-username")
+                ?.value.trim();
+              const password = document
+                .getElementById("basic-password")
+                ?.value.trim();
+              if (username && password) {
+                headers["Authorization"] = `Basic ${btoa(
+                  `${username}:${password}`
+                )}`;
+              }
+              break;
+            case "api_key":
+              const keyName = document
+                .getElementById("api-key-name")
+                ?.value.trim();
+              const keyValue = document
+                .getElementById("api-key-value")
+                ?.value.trim();
+              if (keyName && keyValue) {
+                headers[keyName] = keyValue;
+              }
+              break;
+          }
+          let body = null;
+          const bodyType = document.getElementById("body-type").value;
+          const bodyContent = document
+            .getElementById("request-body")
+            .value.trim();
+          if (bodyType === "json" && bodyContent) {
+            try {
+              body = JSON.parse(bodyContent);
+              headers["Content-Type"] = "application/json";
+            } catch (e) {
+              alert("JSON غير صالح");
+              sendBtn.innerHTML = originalBtnText;
+              sendBtn.disabled = false;
+              return;
+            }
+          } else if (
+            (bodyType === "form-data" ||
+              bodyType === "x-www-form-urlencoded") &&
+            bodyContent
+          ) {
+            if (bodyType === "x-www-form-urlencoded") {
+              headers["Content-Type"] = "application/x-www-form-urlencoded";
+              body = new URLSearchParams();
+              bodyContent.split("\n").forEach((line) => {
+                const [key, value] = line.split("=");
+                if (key && value) {
+                  body.append(key.trim(), value.trim());
+                }
+              });
+            } else {
+              body = new FormData();
+              bodyContent.split("\n").forEach((line) => {
+                const [key, value] = line.split("=");
+                if (key && value) {
+                  body.append(key.trim(), value.trim());
+                }
+              });
+            }
+          }
+          const startTime = performance.now();
+          try {
+            const options = {
+              method,
+              headers: new Headers(headers),
+              redirect: "follow",
+            };
+            if (method !== "GET" && method !== "HEAD" && body) {
+              options.body = bodyType === "json" ? JSON.stringify(body) : body;
+            }
+            const response = await fetch(url, options);
+            const endTime = performance.now();
+            const responseTime = (endTime - startTime).toFixed(2);
+            let responseBody;
+            try {
+              responseBody = await response.json();
+            } catch {
+              responseBody = await response.text();
+            }
+            document.getElementById(
+              "response-status"
+            ).textContent = `${response.status} ${response.statusText}`;
+            document.getElementById(
+              "response-status"
+            ).className = `px-4 py-1 rounded-full text-base font-bold ${
+              response.status >= 200 && response.status < 300
+                ? "bg-green-100 text-green-800"
+                : response.status >= 400 && response.status < 500
+                ? "bg-yellow-100 text-yellow-800"
+                : "bg-red-100 text-red-800"
+            }`;
+            document.getElementById(
+              "response-time"
+            ).textContent = `${responseTime} ms`;
+            const responseSize = new Blob([JSON.stringify(responseBody)]).size;
+            document.getElementById("response-size").textContent = `${(
+              responseSize / 1024
+            ).toFixed(2)} KB`;
+            document.getElementById("response-body").textContent =
+              JSON.stringify(responseBody, null, 2);
+            const responseHeaders = {};
+            response.headers.forEach((value, key) => {
+              responseHeaders[key] = value;
+            });
+            document.getElementById("response-headers").textContent =
+              JSON.stringify(responseHeaders, null, 2);
+            const cookies = document.cookie
+              ? document.cookie.split(";").reduce((cookies, cookie) => {
+                  const [name, value] = cookie.split("=").map((c) => c.trim());
+                  cookies[name] = value;
+                  return cookies;
+                }, {})
+              : {};
+            document.getElementById("response-cookies").textContent =
+              JSON.stringify(cookies, null, 2);
+          } catch (error) {
+            console.error("Error:", error);
+            document.getElementById("response-status").textContent = "Error";
+            document.getElementById("response-status").className =
+              "px-4 py-1 rounded-full text-base font-bold bg-red-100 text-red-800";
+            document.getElementById("response-body").textContent =
+              error.message;
+          } finally {
+            sendBtn.innerHTML = originalBtnText;
+            sendBtn.disabled = false;
+          }
+        }
+
+        // تهيئة حقول المصادقة عند التحميل
+        document.getElementById("auth-type").dispatchEvent(new Event("change"));
+
+        // تهيئة بعض البيانات الافتراضية
+        if (endpoints.length === 0) {
+          endpoints = [
+            {
+              name: "الحصول على المستخدمين",
+              path: "/api/users",
+              method: "GET",
+              description: "الحصول على قائمة جميع المستخدمين",
+              createdAt: new Date().toISOString(),
+            },
+            {
+              name: "إنشاء مستخدم جديد",
+              path: "/api/users",
+              method: "POST",
+              description: "إنشاء مستخدم جديد في النظام",
+              createdAt: new Date().toISOString(),
+            },
+          ];
+          localStorage.setItem(
+            "api-tester-endpoints",
+            JSON.stringify(endpoints)
+          );
+          renderEndpointsList();
+        }
+      });
+    </script>
+  </body>
+</html>
